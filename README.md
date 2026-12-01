@@ -8,7 +8,6 @@ The public image contract is:
 
 * `ghcr.io/offloadr/base/cpu-core`
 * `ghcr.io/offloadr/base/amd-core`
-* `ghcr.io/offloadr/base/amd-full`
 * `ghcr.io/offloadr/base/nvidia-core`
 * `ghcr.io/offloadr/base/nvidia-full`
 
@@ -21,8 +20,6 @@ CUDA 13.0.3; AMD uses ROCm 7.2.4:
 * `cpu-core:py3.13-torch2.14.1-cpu`
 * `amd-core:py3.12-torch2.14.1-rocm7.2.4`
 * `amd-core:py3.13-torch2.14.1-rocm7.2.4`
-* `amd-full:py3.12-torch2.14.1-rocm7.2.4`
-* `amd-full:py3.13-torch2.14.1-rocm7.2.4`
 * `nvidia-core:py3.12-torch2.14.1-cuda13.0.3`
 * `nvidia-core:py3.13-torch2.14.1-cuda13.0.3`
 * `nvidia-full:py3.12-torch2.14.1-cuda13.0.3`
@@ -42,9 +39,11 @@ All published runtime images are expected to provide:
 
 ## AMD variants
 
-`amd-full` also contains these accelerator packages in the built-in venv:
-
-* xFormers
+There is only `amd-core`, which relies on PyTorch's own attention. The
+`amd-full` image, which added xFormers, is no longer built: xFormers 0.0.36
+moved its kernels to `mslk`, which has no release for PyTorch 2.14 and compiles
+ROCm kernels only for gfx942, and the ROCm index no longer offers 0.0.35. Its
+published tags remain but receive no updates.
 
 ## NVIDIA variants
 
