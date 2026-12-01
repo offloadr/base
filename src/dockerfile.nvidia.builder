@@ -19,17 +19,33 @@ RUN test -n "${PYTHON_VERSION}" && \
     test -n "${TORCHAUDIO_VERSION}" && \
     test -n "${TORCH_FLAVOR}"
 
-# Install required native build dependencies
-RUN apt-get update && \
+# Apply Ubuntu's updates, which the upstream image may predate, from Ubuntu's
+# sources only (sources.list, and ubuntu.sources from 24.04 on): the vendor's
+# packages stay as the upstream image installed them. An index that cannot be
+# fetched fails the build rather than leaving its updates out. A new
+# APT_REFRESH value reruns this step instead of reusing its cache.
+# Then install required native build dependencies.
+ARG APT_REFRESH=
+RUN echo "APT_REFRESH=${APT_REFRESH}" && \
+    apt-get update --error-on=any && \
+    mkdir /tmp/ubuntu-apt && \
+    if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then \
+        cp /etc/apt/sources.list.d/ubuntu.sources /tmp/ubuntu-apt/; \
+    fi && \
+    DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
+        -o Dir::Etc::SourceParts=/tmp/ubuntu-apt \
+        -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold && \
+    rm -rf /tmp/ubuntu-apt && \
     apt-get install -y --no-install-recommends \
     ca-certificates git \
     && rm -rf /var/lib/apt/lists/*
 
-# Install uv
+# Install uv and uvx owned by root: the release archive's owner has no account here
 ADD https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-x86_64-unknown-linux-gnu.tar.gz /tmp/uv.tar.gz
-RUN tar -xzf /tmp/uv.tar.gz --strip-components=1 && \
-    mv uv /usr/local/bin/uv && \
-    rm -rf /tmp/uv.tar.gz
+RUN mkdir /tmp/uv && \
+    tar -xzf /tmp/uv.tar.gz --strip-components=1 --no-same-owner -C /tmp/uv && \
+    install -o root -g root -m 0755 /tmp/uv/uv /tmp/uv/uvx /usr/local/bin/ && \
+    rm -rf /tmp/uv /tmp/uv.tar.gz
 
 # Configure uv cache to work with Docker BuildKit cache
 ENV UV_CACHE_DIR=/cache/uv

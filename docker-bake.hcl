@@ -4,18 +4,24 @@ variable "DOCKER_REGISTRY_URL" {
 variable "PYTHON_VERSIONS" {
     default = ["3.12", "3.13"]
 }
-# Exact patches from the 20261021 standalone builds embedded in uv 0.13.5.
+# Exact patches from the 20261124 standalone builds embedded in uv 0.13.10.
 variable "PYTHON_INSTALL_VERSIONS" {
     default = {
-        "3.12" = "3.12.15"
-        "3.13" = "3.13.17"
+        "3.12" = "3.12.16"
+        "3.13" = "3.13.18"
     }
 }
 variable "CPU_RUNTIME_IMAGE" {
     default = "ubuntu:24.04"
 }
 variable "UV_VERSION" {
-    default = "0.13.5"
+    default = "0.13.10"
+}
+# A new value reruns the Ubuntu update step instead of reusing its cache. The
+# default is the current UTC month, which CI also sets (once for a whole run),
+# so local builds reuse the published cache.
+variable "APT_REFRESH" {
+    default = formatdate("YYYY-MM", timestamp())
 }
 variable "TORCH_VERSIONS" {
     default = ["2.14.1"]
@@ -77,7 +83,6 @@ group "default" {
     targets = [
         "cpu-core",
         "amd-core",
-        "amd-full",
         "nvidia-core",
         "nvidia-full",
     ]
@@ -103,6 +108,7 @@ target "nvidia-cache" {
         PYTHON_VERSION   = python_version
         PYTHON_INSTALL_VERSION = PYTHON_INSTALL_VERSIONS[python_version]
         UV_VERSION       = "${UV_VERSION}"
+        APT_REFRESH      = "${APT_REFRESH}"
         TORCH_VERSION    = torch_version
         TORCHVISION_VERSION = TORCHVISION_VERSIONS[torch_version]
         TORCHAUDIO_VERSION = NVIDIA_TORCHAUDIO_VERSION
@@ -190,6 +196,7 @@ target "nvidia-core" {
         PYTHON_VERSION     = python_version
         PYTHON_INSTALL_VERSION = PYTHON_INSTALL_VERSIONS[python_version]
         UV_VERSION         = "${UV_VERSION}"
+        APT_REFRESH        = "${APT_REFRESH}"
         TORCH_VERSION      = torch_version
         TORCHVISION_VERSION = TORCHVISION_VERSIONS[torch_version]
         TORCHAUDIO_VERSION = NVIDIA_TORCHAUDIO_VERSION
@@ -258,6 +265,7 @@ target "cpu-core" {
         PYTHON_VERSION    = python_version
         PYTHON_INSTALL_VERSION = PYTHON_INSTALL_VERSIONS[python_version]
         UV_VERSION        = "${UV_VERSION}"
+        APT_REFRESH       = "${APT_REFRESH}"
         TORCH_VERSION     = torch_version
         TORCHVISION_VERSION = TORCHVISION_VERSIONS[torch_version]
         TORCHAUDIO_VERSION = TORCHAUDIO_VERSIONS[torch_version]
@@ -282,6 +290,7 @@ target "amd-core" {
         PYTHON_VERSION  = python_version
         PYTHON_INSTALL_VERSION = PYTHON_INSTALL_VERSIONS[python_version]
         UV_VERSION      = "${UV_VERSION}"
+        APT_REFRESH     = "${APT_REFRESH}"
         TORCH_VERSION   = torch_version
         TORCHVISION_VERSION = TORCHVISION_VERSIONS[torch_version]
         TORCHAUDIO_VERSION = TORCHAUDIO_VERSIONS[torch_version]
@@ -290,25 +299,5 @@ target "amd-core" {
     platforms  = ["linux/amd64"]
     tags       = ["${DOCKER_REGISTRY_URL}amd-core:py${python_version}-torch${torch_version}-rocm${AMD_ROCM_VERSIONS[torch_version]}"]
     cache-from = ["type=registry,ref=${DOCKER_REGISTRY_URL}amd-core:py${python_version}-torch${torch_version}-rocm${AMD_ROCM_VERSIONS[torch_version]}"]
-    cache-to   = ["type=inline"]
-}
-
-target "amd-full" {
-    name = "amd-full-py${replace(python_version, ".", "")}-torch${replace(torch_version, ".", "")}"
-    matrix = {
-        python_version = PYTHON_VERSIONS
-        torch_version  = TORCH_VERSIONS
-    }
-    context = "src"
-    dockerfile = "dockerfile.amd.full"
-    contexts = {
-        amd-core = "target:amd-core-py${replace(python_version, ".", "")}-torch${replace(torch_version, ".", "")}"
-    }
-    args = {
-        AMD_CORE_IMAGE = "amd-core"
-    }
-    platforms  = ["linux/amd64"]
-    tags       = ["${DOCKER_REGISTRY_URL}amd-full:py${python_version}-torch${torch_version}-rocm${AMD_ROCM_VERSIONS[torch_version]}"]
-    cache-from = ["type=registry,ref=${DOCKER_REGISTRY_URL}amd-full:py${python_version}-torch${torch_version}-rocm${AMD_ROCM_VERSIONS[torch_version]}"]
     cache-to   = ["type=inline"]
 }
