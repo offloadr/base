@@ -25,11 +25,12 @@ RUN apt-get update && \
     ca-certificates git \
     && rm -rf /var/lib/apt/lists/*
 
-# Install uv
+# Install uv and uvx owned by root: the release archive's owner has no account here
 ADD https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-x86_64-unknown-linux-gnu.tar.gz /tmp/uv.tar.gz
-RUN tar -xzf /tmp/uv.tar.gz --strip-components=1 && \
-    mv uv /usr/local/bin/uv && \
-    rm -rf /tmp/uv.tar.gz
+RUN mkdir /tmp/uv && \
+    tar -xzf /tmp/uv.tar.gz --strip-components=1 --no-same-owner -C /tmp/uv && \
+    install -o root -g root -m 0755 /tmp/uv/uv /tmp/uv/uvx /usr/local/bin/ && \
+    rm -rf /tmp/uv /tmp/uv.tar.gz
 
 # Configure uv cache to work with Docker BuildKit cache
 ENV UV_CACHE_DIR=/cache/uv
