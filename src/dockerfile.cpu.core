@@ -19,8 +19,23 @@ RUN test -n "${PYTHON_VERSION}" && \
     test -n "${TORCHAUDIO_VERSION}" && \
     test -n "${TORCH_FLAVOR}"
 
-# Install required native runtime dependencies
-RUN apt-get update && \
+# Apply Ubuntu's updates, which the upstream image may predate, from Ubuntu's
+# sources only (sources.list, and ubuntu.sources from 24.04 on): the vendor's
+# packages stay as the upstream image installed them. An index that cannot be
+# fetched fails the build rather than leaving its updates out. A new
+# APT_REFRESH value reruns this step instead of reusing its cache.
+# Then install required native runtime dependencies.
+ARG APT_REFRESH=
+RUN echo "APT_REFRESH=${APT_REFRESH}" && \
+    apt-get update --error-on=any && \
+    mkdir /tmp/ubuntu-apt && \
+    if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then \
+        cp /etc/apt/sources.list.d/ubuntu.sources /tmp/ubuntu-apt/; \
+    fi && \
+    DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
+        -o Dir::Etc::SourceParts=/tmp/ubuntu-apt \
+        -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold && \
+    rm -rf /tmp/ubuntu-apt && \
     apt-get install -y --no-install-recommends \
     build-essential ca-certificates libgl1 libglib2.0-0 libgthread-2.0-0 libgtk-3-0 \
     && rm -rf /var/lib/apt/lists/*

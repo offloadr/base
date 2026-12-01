@@ -14,7 +14,19 @@ on:
         type: boolean
 
 jobs:
+  # One value for the whole run, so every job rebuilds the same Ubuntu update
+  # layer: a new month reruns it instead of reusing the registry cache. Same
+  # format as APT_REFRESH's default in docker-bake.hcl.
+  apt-refresh:
+    runs-on: ubuntu-latest
+    outputs:
+      month: ${{ steps.month.outputs.month }}
+    steps:
+      - id: month
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
   build-nvidia-cache:
+    needs: [apt-refresh]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -49,12 +61,15 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build ${{ matrix.target }}
         uses: docker/bake-action@v7.5.0
+        env:
+          APT_REFRESH: ${{ needs.apt-refresh.outputs.month }}
         with:
           push: ${{ inputs.push_images }}
           pull: true
           targets: ${{ matrix.target }}
 
   build-core-images:
+    needs: [apt-refresh]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -93,13 +108,15 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build ${{ matrix.target }}
         uses: docker/bake-action@v7.5.0
+        env:
+          APT_REFRESH: ${{ needs.apt-refresh.outputs.month }}
         with:
           push: ${{ inputs.push_images }}
           pull: true
           targets: ${{ matrix.target }}
 
   build-nvidia-extensions:
-    needs: [build-nvidia-cache]
+    needs: [apt-refresh, build-nvidia-cache]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -136,13 +153,15 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build ${{ matrix.target }}
         uses: docker/bake-action@v7.5.0
+        env:
+          APT_REFRESH: ${{ needs.apt-refresh.outputs.month }}
         with:
           push: ${{ inputs.push_images }}
           pull: true
           targets: ${{ matrix.target }}
 
   build-amd-full:
-    needs: [build-core-images]
+    needs: [apt-refresh, build-core-images]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -177,13 +196,15 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build ${{ matrix.target }}
         uses: docker/bake-action@v7.5.0
+        env:
+          APT_REFRESH: ${{ needs.apt-refresh.outputs.month }}
         with:
           push: ${{ inputs.push_images }}
           pull: true
           targets: ${{ matrix.target }}
 
   build-nvidia-full:
-    needs: [build-nvidia-cache, build-core-images, build-nvidia-extensions]
+    needs: [apt-refresh, build-nvidia-cache, build-core-images, build-nvidia-extensions]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -218,6 +239,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build ${{ matrix.target }}
         uses: docker/bake-action@v7.5.0
+        env:
+          APT_REFRESH: ${{ needs.apt-refresh.outputs.month }}
         with:
           push: ${{ inputs.push_images }}
           pull: true
@@ -225,7 +248,7 @@ jobs:
 
   build-nvidia-hopper:
     if: ${{ inputs.build_hopper }}
-    needs: [build-nvidia-full]
+    needs: [apt-refresh, build-nvidia-full]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -260,6 +283,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build ${{ matrix.target }}
         uses: docker/bake-action@v7.5.0
+        env:
+          APT_REFRESH: ${{ needs.apt-refresh.outputs.month }}
         with:
           push: ${{ inputs.push_images }}
           pull: true

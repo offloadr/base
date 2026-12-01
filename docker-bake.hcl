@@ -17,6 +17,12 @@ variable "CPU_RUNTIME_IMAGE" {
 variable "UV_VERSION" {
     default = "0.13.10"
 }
+# A new value reruns the Ubuntu update step instead of reusing its cache. The
+# default is the current UTC month, which CI also sets (once for a whole run),
+# so local builds reuse the published cache.
+variable "APT_REFRESH" {
+    default = formatdate("YYYY-MM", timestamp())
+}
 variable "TORCH_VERSIONS" {
     default = ["2.14.1"]
 }
@@ -103,6 +109,7 @@ target "nvidia-cache" {
         PYTHON_VERSION   = python_version
         PYTHON_INSTALL_VERSION = PYTHON_INSTALL_VERSIONS[python_version]
         UV_VERSION       = "${UV_VERSION}"
+        APT_REFRESH      = "${APT_REFRESH}"
         TORCH_VERSION    = torch_version
         TORCHVISION_VERSION = TORCHVISION_VERSIONS[torch_version]
         TORCHAUDIO_VERSION = NVIDIA_TORCHAUDIO_VERSION
@@ -190,6 +197,7 @@ target "nvidia-core" {
         PYTHON_VERSION     = python_version
         PYTHON_INSTALL_VERSION = PYTHON_INSTALL_VERSIONS[python_version]
         UV_VERSION         = "${UV_VERSION}"
+        APT_REFRESH        = "${APT_REFRESH}"
         TORCH_VERSION      = torch_version
         TORCHVISION_VERSION = TORCHVISION_VERSIONS[torch_version]
         TORCHAUDIO_VERSION = NVIDIA_TORCHAUDIO_VERSION
@@ -258,6 +266,7 @@ target "cpu-core" {
         PYTHON_VERSION    = python_version
         PYTHON_INSTALL_VERSION = PYTHON_INSTALL_VERSIONS[python_version]
         UV_VERSION        = "${UV_VERSION}"
+        APT_REFRESH       = "${APT_REFRESH}"
         TORCH_VERSION     = torch_version
         TORCHVISION_VERSION = TORCHVISION_VERSIONS[torch_version]
         TORCHAUDIO_VERSION = TORCHAUDIO_VERSIONS[torch_version]
@@ -282,6 +291,7 @@ target "amd-core" {
         PYTHON_VERSION  = python_version
         PYTHON_INSTALL_VERSION = PYTHON_INSTALL_VERSIONS[python_version]
         UV_VERSION      = "${UV_VERSION}"
+        APT_REFRESH     = "${APT_REFRESH}"
         TORCH_VERSION   = torch_version
         TORCHVISION_VERSION = TORCHVISION_VERSIONS[torch_version]
         TORCHAUDIO_VERSION = TORCHAUDIO_VERSIONS[torch_version]
