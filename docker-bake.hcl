@@ -4,18 +4,18 @@ variable "DOCKER_REGISTRY_URL" {
 variable "PYTHON_VERSIONS" {
     default = ["3.12", "3.13"]
 }
-# Exact patches from the 20261021 standalone builds embedded in uv 0.13.5.
+# Exact patches from the 20261124 standalone builds embedded in uv 0.13.10.
 variable "PYTHON_INSTALL_VERSIONS" {
     default = {
-        "3.12" = "3.12.15"
-        "3.13" = "3.13.17"
+        "3.12" = "3.12.16"
+        "3.13" = "3.13.18"
     }
 }
 variable "CPU_RUNTIME_IMAGE" {
     default = "ubuntu:24.04"
 }
 variable "UV_VERSION" {
-    default = "0.13.5"
+    default = "0.13.10"
 }
 variable "TORCH_VERSIONS" {
     default = ["2.14.1"]

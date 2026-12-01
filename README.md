@@ -34,7 +34,7 @@ All published runtime images are expected to provide:
 
 * `WORKDIR /workspace`
 * `python` command backed by uv-managed CPython
-* `uv` 0.13.5
+* `uv` 0.13.10
 * built-in virtual environment at `/opt/venv` with the base Python packages
 * `UV_CONSTRAINT=/opt/offloadr/constraints/torch-stack.txt` to pin `torch`,
   `torchvision`, and `torchaudio`
